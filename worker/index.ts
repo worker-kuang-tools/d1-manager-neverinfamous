@@ -39,14 +39,22 @@ async function handleApiRequest(request: Request, env: Env): Promise<Response> {
     console.log('[Auth] Localhost detected, skipping JWT validation');
     userEmail = 'dev@localhost';
   } else {
-    // Require auth for production API endpoints
+    // Require Cloudflare Access authentication for production
     userEmail = await validateAccessJWT(request, env);
     if (!userEmail) {
-      return new Response('Unauthorized', { 
+      console.log('[Auth] JWT validation failed - unauthorized access attempt');
+      return new Response(JSON.stringify({
+        error: 'Unauthorized',
+        message: 'Please authenticate through Cloudflare Access'
+      }), {
         status: 401,
-        headers: corsHeaders
+        headers: {
+          'Content-Type': 'application/json',
+          ...corsHeaders
+        }
       });
     }
+    console.log('[Auth] Authenticated user:', userEmail);
   }
 
   // Only use mock data if in local development AND missing credentials
